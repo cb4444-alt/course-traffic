@@ -927,7 +927,7 @@
       selectDrawPending=false;
       if(embedded)updateEmbeddedTitle();
       const searchFocused=!!playerSearchInput&&root.activeElement===playerSearchInput,searchSelection=searchFocused?[playerSearchInput.selectionStart,playerSearchInput.selectionEnd]:null;
-      if(embedded){host.style.minHeight=host.getBoundingClientRect().height+'px';requestAnimationFrame(()=>host.style.removeProperty('min-height'));}
+      if(embedded||options.popup){host.style.minHeight=host.getBoundingClientRect().height+'px';requestAnimationFrame(()=>host.style.removeProperty('min-height'));}
       infoRenderers.clear();clockUpdates=[];const record=historyStore.entries.find(h=>h.event===event&&h.round===round),view=displayData(),viewNow=()=>historyAt??Date.now();
       const historyBox=root.querySelector('[data-history-controls]');if(historyBox?.isConnected){historyBox.hidden=true;root.append(historyBox);}
       const freshMotion=embedded||options.popup||historyAt!==null||historyPlaying||[...coursePlayback.values()].some(state=>state.at!==null||state.playing);const previousTracks=freshMotion?new Map():new Map([...root.querySelectorAll('svg[data-course-key]')].map(svg=>[svg.dataset.courseKey,svg]));
@@ -939,7 +939,7 @@
         embeddedMotion.set(svg.dataset.courseKey,{shape:svg.dataset.courseShape,points});
       }
       const previousCounts=new Map([...root.querySelectorAll('section[data-course-key]')].flatMap(section=>[...section.querySelectorAll('[data-status-count]')].map(n=>[section.dataset.courseKey+':'+n.dataset.statusCount,n.getAttribute('aria-label')])));
-      const scrollTop=root.querySelector('main')?.scrollTop||0;
+      const scrollTop=root.querySelector('main')?.scrollTop||0,scrollLeft=root.querySelector('main')?.scrollLeft||0,courseScroll=new Map([...root.querySelectorAll('section[data-course-key]')].map(section=>[section.dataset.courseKey,[section.scrollLeft,section.scrollTop]]));
       const animateUpdates=!freshMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(embedded?[...coursePlayback.values()].some(state=>state.playing):historyPlaying);
       for(const track of previousTracks.values())track.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
       for(const box of courseHistoryNodes.values())if(box.isConnected){box.hidden=true;root.append(box);}
@@ -986,7 +986,6 @@
       if(currentRound){const label=make('span',currentRound.Label,title);label.dataset.roundLabel='';label.style.cssText='font-weight:700;white-space:nowrap';}
       const rounds=Object.values(view?.event.RoundsList||{}).sort((a,b)=>Number(a.Number)-Number(b.Number));
       if(rounds.length>1){title.querySelector('[data-round-label]')?.remove();const picker=make('select','',title);picker.setAttribute('aria-label','Choose round');picker.style.cssText='margin-left:5px;font-size:11px';picker.disabled=false;for(const r of rounds){const option=make('option',r.Label,picker);option.value=String(r.Number);}picker.value=String(round);picker.onchange=()=>{if(!options.popup&&!embedded){const rect=panel.getBoundingClientRect();panelSize={width:rect.width+'px',height:rect.height+'px'};}historyDragCleanup?.();autoRoundPending=false;round=picker.value;coursePlayback.clear();courseReplayCache.clear();courseAnalysisCache.clear();if(playbackDrawTimer!==null){clearTimeout(playbackDrawTimer);playbackDrawTimer=null;}for(const box of courseHistoryNodes.values())box.remove();courseHistoryNodes.clear();fitRoundPending=true;historyAt=null;historyExpanded=false;historyPlaying=false;historyDragging=false;historyDragBounds=null;pinned.clear();hidden.clear();rosterEvidence=[];assignmentCache=[];data={event:data.event,model:{courses:[],unplaced:[]}};persist();if(busy){abort?.abort();draw();}else read(true,true,false,true);};}
-      clamp();
       if(historyAt!==null){const mode=make('span',' · History',title);mode.style.cssText='font-size:11px;font-weight:400';mode.title=view.historySource;}
       const scaleLabel=make('label','',header);scaleLabel.style.cssText='display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;cursor:pointer';
       const scale=make('input','',scaleLabel);scale.type='checkbox';scale.checked=scaleByPar;scale.setAttribute('aria-label','Scale holes by par');scaleLabel.append(document.createTextNode('Scale by par'));
@@ -1264,7 +1263,7 @@
       const warnings=make('input','',warningLabel);warnings.type='checkbox';warnings.checked=groupTimeWarnings;warnings.setAttribute('aria-label','Group time warnings');warnings.style.cssText=accessible.style.cssText;warningLabel.append(document.createTextNode('Group time warnings'));
       warnings.onchange=()=>{groupTimeWarnings=warnings.checked;api.storage.local.set({courseTrackerGroupTimeWarnings:groupTimeWarnings}).catch(()=>{});draw();};
       footer.title=view.event.CurrentProgressOnly?'Current scores from paced division feeds. Earlier hole timestamps are unavailable; history can replay local observations only.':'Estimated next hole from recorded scores, not GPS. PDGA may cache data. Elapsed times use the event time zone; recorded scores can lag play.';
-      for(const target of main.querySelectorAll('[data-course-tip]')){target.setAttribute('title','Click for details');for(const title of target.querySelectorAll('title'))title.textContent='Click for details';}updatePlayerSearch();if(searchFocused){playerSearchInput.focus({preventScroll:true});try{playerSearchInput.setSelectionRange(...searchSelection);}catch{}}drawHistory();main.style.paddingBottom='8px';main.scrollTop=scrollTop;
+      for(const target of main.querySelectorAll('[data-course-tip]')){target.setAttribute('title','Click for details');for(const title of target.querySelectorAll('title'))title.textContent='Click for details';}updatePlayerSearch();if(searchFocused){playerSearchInput.focus({preventScroll:true});try{playerSearchInput.setSelectionRange(...searchSelection);}catch{}}drawHistory();main.style.paddingBottom='8px';main.scrollTop=scrollTop;main.scrollLeft=scrollLeft;for(const section of main.querySelectorAll('section[data-course-key]')){const position=courseScroll.get(section.dataset.courseKey);if(position){section.scrollLeft=position[0];section.scrollTop=position[1];}}
       if(!options.popup&&!embedded&&view.model.courses.length&&(fitRoundPending||(historyExpanded&&!fittedHistoryExpanded))){
         panel.dataset.userSized='';panel.style.height='auto';main.style.maxHeight='none';
         const height=Math.min(innerHeight-24,Math.max(120,panel.scrollHeight+2));
