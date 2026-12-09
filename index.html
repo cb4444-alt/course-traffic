@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-  <header class="site-header"><a class="brand" href="./" aria-label="Course Traffic home"><img src="assets/traffic.svg" alt="" width="25" height="30"><span>COURSE TRAFFIC<small>Follow the round.</small></span></a><button id="theme" class="quiet" aria-pressed="true">Dark mode</button></header>
+  <header class="site-header"><a class="brand" href="./" aria-label="Course Traffic home"><img src="assets/traffic.svg" alt="" width="25" height="30"><span>COURSE TRAFFIC<small>Follow the round.</small></span></a><button id="share" class="quiet" hidden>Share</button><button id="theme" class="quiet" aria-pressed="true">Dark mode</button></header>
   <main class="shell">
     <section class="intro"><p class="eyebrow">A clearer view of the course</p><h1>Find your event.<br>Follow every group.</h1><p class="lede">Live course tracks, player search, and a view of how the round is moving. Open any PDGA event by its number or find one below.</p></section>
     <form id="search-form" class="search-form"><label for="event-search">Event ID or event name</label><div class="search-line"><input id="event-search" type="search" inputmode="search" autocomplete="off" placeholder="e.g. 108656 or Albuquerque"><button type="submit" id="find">Find event</button></div><p class="hint">A PDGA event link works too.</p></form>
@@ -16,5 +16,5 @@
     <section id="discovery" aria-labelledby="events-heading"><div class="section-heading"><h2 id="events-heading">Live &amp; recent events</h2><button id="reload" class="quiet">Refresh list</button></div><div class="filters" role="group" aria-label="Event type"><button data-filter="all" aria-pressed="true">All events</button><button data-filter="today" aria-pressed="false">Scheduled today</button><button data-filter="league" aria-pressed="false">Leagues</button></div><p id="event-count" class="hint"></p><div id="event-list" class="event-list" aria-live="polite"></div></section>
     <footer class="site-footer"><span>Course Traffic · Independent event viewer</span><span>Public scoring data from PDGA Live. Scheduled dates do not confirm that play is underway.</span></footer>
   </main>
-  <script src="assets/tz.js"></script><script src="assets/scorecard-stacks.js"></script><script src="assets/play-times.js"></script><script src="assets/dnf-review.js"></script><script src="assets/course-tracker.js?v=round-links"></script><script src="app.js?v=round-links"></script>
+  <script src="assets/tz.js"></script><script src="assets/scorecard-stacks.js"></script><script src="assets/play-times.js"></script><script src="assets/dnf-review.js"></script><script src="assets/course-tracker.js"></script><script src="app.js"></script>
 </body></html>
