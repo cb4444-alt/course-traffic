@@ -7,6 +7,7 @@
   function read(key){try{const value=localStorage.getItem(prefix+key);return value===null?memory.get(key):JSON.parse(value);}catch{return memory.get(key);}}
   async function write(values){const changes={};for(const [key,value]of Object.entries(values)){const oldValue=read(key);memory.set(key,value);try{localStorage.setItem(prefix+key,JSON.stringify(value));}catch{/* Keep the current session usable when storage is full or disabled. */}changes[key]={oldValue,newValue:value};}for(const fn of listeners)fn(changes,'local');}
   const storage={local:{async get(keys){const list=typeof keys==='string'?[keys]:Array.isArray(keys)?keys:[];return Object.fromEntries(list.map(key=>[key,read(key)]));},set:write},onChanged:{addListener(fn){listeners.add(fn);},removeListener(fn){listeners.delete(fn);}}};
+  if(read('largerDisplayDefaultVersion')!==1)write({courseTrackerLargeDisplay:true,largerDisplayDefaultVersion:1});
   window.addEventListener('storage',event=>{if(!event.key?.startsWith(prefix))return;try{const changes={[event.key.slice(prefix.length)]:{oldValue:JSON.parse(event.oldValue),newValue:JSON.parse(event.newValue)}};for(const fn of listeners)fn(changes,'local');}catch{}});
   function applyTheme(){document.body.classList.toggle('light',!dark);$('theme').setAttribute('aria-pressed',String(dark));$('theme').textContent=dark?'Dark mode':'Light mode';}
   dark=read('courseTrackerDarkMode')===true;applyTheme();$('theme').onclick=()=>{dark=!dark;applyTheme();write({courseTrackerDarkMode:dark});};
