@@ -30,9 +30,9 @@
     return model;
   }
   function stackDivisionPill(placed,x,y,width,nx=0,ny=1,scale=1){
-    const collides=(px,py)=>placed.some(p=>Math.abs(px-p.x)<(width+p.width)/2+3&&Math.abs(py-p.y)<14*scale);
-    if(!collides(x,y)){const p={x,y,width};placed.push(p);return p;}
-    for(let row=1;;row++)for(const direction of [-1,1]){const px=x+nx*row*7*scale*direction,py=y+ny*row*7*scale*direction;if(!collides(px,py)){const p={x:px,y:py,width};placed.push(p);return p;}}
+    const axis=(delta,normal,limit)=>{if(Math.abs(normal)<1e-8)return Math.abs(delta)<limit?[-Infinity,Infinity]:null;const ends=[(-limit-delta)/normal,(limit-delta)/normal];return [Math.min(...ends),Math.max(...ends)];};
+    const blocked=[];for(const p of placed){const across=axis(x-p.x,nx,(width+p.width)/2+1.5),vertical=axis(y-p.y,ny,12*scale+1.5);if(!across||!vertical)continue;const start=Math.max(across[0],vertical[0]),end=Math.min(across[1],vertical[1]);if(start<end)blocked.push([start,end]);}
+    const offsets=[0,...blocked.flat().filter(Number.isFinite)].sort((a,b)=>Math.abs(a)-Math.abs(b)||a-b),offset=offsets.find(t=>blocked.every(([a,b])=>t<=a+1e-7||t>=b-1e-7))??0,p={x:x+nx*offset,y:y+ny*offset,width};placed.push(p);return p;
   }
   function activeRound(overview,results,now=Date.now()){
     const rounds=new Map((overview.liveRounds||[]).map(r=>[String(r.roundId),r]));
