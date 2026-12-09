@@ -3,3 +3,4 @@
 @media(max-width:650px){.site-header{padding:18px}.shell{padding:0 16px}.intro{padding-top:32px}.lede{font-size:17px}.search-line{flex-direction:column}.search-line button{width:100%}.event-list{grid-template-columns:1fr}.event-card{padding:17px}h2{font-size:19px}.section-heading{gap:8px}.section-heading button{font-size:14px;padding:8px 11px}.brand{font-size:14px}.site-header>.quiet{font-size:14px;padding:8px 10px}.site-footer{margin-top:32px}}
 
 .brand img{filter:none}.site-header{gap:12px;flex-wrap:wrap}.site-header .brand{margin-right:auto}
+#pdga-link{display:none}
