@@ -978,9 +978,11 @@
       });sizeObserver.observe(panel);
       const logo=document.createElementNS('http://www.w3.org/2000/svg','svg');logo.dataset.trafficLogo='';logo.setAttribute('viewBox','0 0 24 24');logo.setAttribute('aria-hidden','true');logo.style.cssText='width:18px;height:18px;flex:none;pointer-events:none';
       const iconPart=(tag,attrs)=>{const n=document.createElementNS(logo.namespaceURI,tag);for(const [name,value]of Object.entries(attrs))n.setAttribute(name,value);logo.append(n);return n;};
+      if(options.publicOnly){logo.setAttribute('viewBox','0 0 116 149');iconPart('path',{d:'M23 23h72v16H23zM31 40c0 28 4 42 23 46H24l7 25h23v26h10v-26h23l7-25H64c17-4 21-18 21-46M31 40h54',fill:'#17314f',stroke:'#e5edf7','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'});for(const [cy,fill]of [[48,'#ef655b'],[65,'#f2c449'],[82,'#6bc18a']])iconPart('circle',{cx:58,cy,r:7,fill});}else{
       iconPart('path',{d:'M9 21h6M12 19v2M6 6H3M6 11H3M6 16H3M18 6h3M18 11h3M18 16h3',fill:'none',stroke:'#013364','stroke-width':1.7,'stroke-linecap':'round'});
       iconPart('rect',{x:6,y:2,width:12,height:17,rx:3,fill:'none',stroke:'#013364','stroke-width':1.7});
       for(const cy of [6,10.5,15])iconPart('ellipse',{cx:12,cy,rx:1.65,ry:1.65,style:'fill:#013364;stroke:none;cursor:inherit'});
+      }
       header.append(logo);const title=make('strong','',header);
       const currentRound=Object.values(view?.event.RoundsList||{}).find(r=>String(r.Number)===String(round));
       if(currentRound){const label=make('span',currentRound.Label,title);label.dataset.roundLabel='';label.style.cssText='font-weight:700;white-space:nowrap';}
