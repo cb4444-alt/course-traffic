@@ -1528,7 +1528,7 @@
     const infoPanelResize=new ResizeObserver(entries=>{for(const entry of entries)fitInfoPanel(entry.target);});window.addEventListener('resize',fitOpenInfoPanels);window.visualViewport?.addEventListener('resize',fitOpenInfoPanels);
     const infoObserver=new MutationObserver(syncInfoWindows);infoObserver.observe(root,{childList:true,subtree:true});
     const infoTimer=setInterval(syncInfoWindows,1000);
-    const dismissOutside=e=>{const path=e.composedPath();for(const tip of root.querySelectorAll('.tip.pinned'))if(!path.includes(tip))tip.querySelector('[aria-label="Dismiss group details"]')?.click();};
+    const dismissOutside=e=>{const path=e.composedPath();for(const menu of root.querySelectorAll('[data-view-options][open]'))if(!path.includes(menu)){menu.open=false;viewOptionsOpen=false;}for(const tip of root.querySelectorAll('.tip.pinned'))if(!path.includes(tip))tip.querySelector('[aria-label="Dismiss group details"]')?.click();};
     document.addEventListener('pointerdown',dismissOutside,true);
     const clearHover=event=>{const active=event?.composedPath?.().find(node=>node.dataset?.courseTip)?.dataset.courseTip;for(const tip of root.querySelectorAll('.tip:not(.pinned)'))if(tip.dataset.course!==active&&(tip.childNodes.length||tip.finishMarker||tip.hoverIndicator)){tip.replaceChildren();delete tip.dataset.shownGroup;tip.finishMarker?.remove();tip.finishMarker=null;tip.hoverIndicator?.remove();tip.hoverIndicator=null;}};
     document.addEventListener('pointermove',clearHover,true);window.addEventListener('blur',clearHover);
