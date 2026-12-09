@@ -9,8 +9,8 @@
   const storage={local:{async get(keys){const list=typeof keys==='string'?[keys]:Array.isArray(keys)?keys:[];return Object.fromEntries(list.map(key=>[key,read(key)]));},set:write},onChanged:{addListener(fn){listeners.add(fn);},removeListener(fn){listeners.delete(fn);}}};
   window.addEventListener('storage',event=>{if(!event.key?.startsWith(prefix))return;try{const changes={[event.key.slice(prefix.length)]:{oldValue:JSON.parse(event.oldValue),newValue:JSON.parse(event.newValue)}};for(const fn of listeners)fn(changes,'local');}catch{}});
   function applyTheme(){document.body.classList.toggle('light',!dark);$('theme').setAttribute('aria-pressed',String(dark));$('theme').textContent=dark?'Dark mode':'Light mode';}
-  dark=read('courseTrackerDarkMode')!==false;applyTheme();$('theme').onclick=()=>{dark=!dark;applyTheme();write({courseTrackerDarkMode:dark});};
-  listeners.add(changes=>{if(changes.courseTrackerDarkMode){dark=changes.courseTrackerDarkMode.newValue!==false;applyTheme();}});
+  dark=read('courseTrackerDarkMode')===true;applyTheme();$('theme').onclick=()=>{dark=!dark;applyTheme();write({courseTrackerDarkMode:dark});};
+  listeners.add(changes=>{if(changes.courseTrackerDarkMode){dark=changes.courseTrackerDarkMode.newValue===true;applyTheme();}});
   async function publicFetch(address,options={}){
     const url=new URL(address,base);
     if(url.origin!==base||!(/^\/api\/v1\//.test(url.pathname)||/^\/apps\/tournament\/live-api\/live_results_fetch_(?:event|round|updated_round_scores|standings)$/.test(url.pathname)))throw Error('Only public PDGA scoring requests are supported.');
