@@ -53,7 +53,7 @@
     return [...candidates].sort((a,b)=>b[1]-a[1]||Number(b[0])-Number(a[0]))[0]?.[0]||'';
   }
   function setDotText(node,text){
-    node.textContent='';const svg=node.namespaceURI==='http://www.w3.org/2000/svg';
+    node.textContent='';const svg=node.namespaceURI==='http://www.w3.org/2000/svg';if(svg){node.removeAttribute('dy');if(text.includes('*')){const size=parseFloat(getComputedStyle(node).fontSize);node.setAttribute('dominant-baseline','alphabetic');node.setAttribute('dy',String(size*.33));}}
     for(const part of text.split(/(\*)/).filter(Boolean)){
       if(part!=='*'){node.append(document.createTextNode(part));continue;}
       const star=svg?document.createElementNS(node.namespaceURI,'tspan'):document.createElement('span');
