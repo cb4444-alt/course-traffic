@@ -265,18 +265,18 @@
   function queuePositions(groups,offset,width,previousWidth,oval,capacity=1){
     const progress=g=>{if(Number.isFinite(g.positionProgress))return g.positionProgress;const players=g.players.filter(p=>!p.finished);return players.length?Math.max(...players.map(p=>p.done)):0;};
     const arrival=g=>{const times=g.players.filter(p=>!p.inactive&&p.done===progress(g)).map(p=>{const fallback=p.progressAt??Math.max(0,...Object.values(p.holeFinishes||{})),index=p.holes?.findIndex(h=>h.label===g.hole);return index>=0?p.holeFinishes?.[p.holes[(index+p.holes.length-1)%p.holes.length].label]??fallback:fallback;}).filter(t=>Number.isFinite(t)&&t>0);return times.length?Math.min(...times):Infinity;};
-    const ordered=[...groups].sort((a,b)=>(oval&&a.hole&&a.hole===b.hole?Number.isFinite(a.shotgunQueueRank)&&Number.isFinite(b.shotgunQueueRank)&&a.tee===b.tee?a.shotgunQueueRank-b.shotgunQueueRank:0:progress(b)-progress(a))||(!oval&&a.tee&&b.tee?String(a.tee).localeCompare(String(b.tee)):0)||arrival(a)-arrival(b)||(a.actualStart??Infinity)-(b.actualStart??Infinity)||String(a.tee).localeCompare(String(b.tee))||a.key.localeCompare(b.key));
-    const lead=offset+width/2,waiting=offset;
+    const ordered=[...groups].sort((a,b)=>(!oval&&a.tee&&b.tee&&a.tee!==b.tee?String(a.tee).localeCompare(String(b.tee)):0)||(oval&&a.hole&&a.hole===b.hole?Number.isFinite(a.shotgunQueueRank)&&Number.isFinite(b.shotgunQueueRank)&&a.tee===b.tee?a.shotgunQueueRank-b.shotgunQueueRank:0:progress(b)-progress(a))||(!oval&&a.tee&&b.tee?String(a.tee).localeCompare(String(b.tee)):0)||arrival(a)-arrival(b)||(a.actualStart??Infinity)-(b.actualStart??Infinity)||String(a.tee).localeCompare(String(b.tee))||a.key.localeCompare(b.key));
+    const lead=offset+width/2,waiting=offset,playingPosition=(index,count)=>count===1?lead:offset+width*(.75-.5*index/(count-1));
     if(ordered.some(g=>g.throwProgress||g.holeAvailable)){
       const playing=ordered.filter((g,i)=>g.throwProgress||g.holeAvailable||i<capacity),queued=ordered.filter(g=>!playing.includes(g));
-      const positions=playing.map(group=>({group,t:offset+width*(.1+.8*(group.throwProgress?.fraction??.5)),dy:0,radius:6,onDeck:false,throwTracked:!!group.throwProgress}));
+      const preserveOrder=playing.length>1&&(capacity>1||!oval&&playing.every(g=>g.tee));const positions=playing.map((group,index)=>({group,t:preserveOrder?playingPosition(index,playing.length):offset+width*(.1+.8*(group.throwProgress?.fraction??.5)),dy:0,radius:6,onDeck:false,throwTracked:!!group.throwProgress}));
       // Separate confirmed playing groups with nearly identical positions without
       // moving them back into the estimated waiting queue.
       const sorted=[...positions].sort((a,b)=>a.t-b.t||a.group.key.localeCompare(b.group.key));
       for(let i=0;i<sorted.length;){let end=i+1;while(end<sorted.length&&Math.abs(sorted[end].t-sorted[i].t)<width*.1)end++;for(let j=i;j<end;j++)sorted[j].dy=((end-i-1)/2-(j-i))*14;i=end;}
       return [...positions.sort((a,b)=>b.t-a.t||a.group.key.localeCompare(b.group.key)),...queued.map((group,index)=>({group,t:waiting,dy:((queued.length-1)/2-index)*14,radius:6,onDeck:index===0}))];
     }
-    const slots=Math.min(capacity,ordered.length);return ordered.map((group,index)=>({group,t:index<slots?lead:waiting,dy:index<slots?((slots-1)/2-index)*14:((ordered.length-slots-1)/2-(index-slots))*14,radius:6,onDeck:index===slots}));
+    const slots=Math.min(capacity,ordered.length);return ordered.map((group,index)=>({group,t:index<slots?playingPosition(index,slots):waiting,dy:index<slots?0:((ordered.length-slots-1)/2-(index-slots))*14,radius:6,onDeck:index===slots}));
   }
   function pack(data){return {...data,model:{...data.model,courses:data.model.courses.map(c=>({...c,layouts:[...c.layouts]}))}};}
   function historyKey(course,group){return JSON.stringify([course,group]);}
