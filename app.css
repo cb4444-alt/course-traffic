@@ -14,3 +14,6 @@
 
 /* Balanced header: branding left, event navigation centered, actions right. */
 .site-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}.site-header>.brand{grid-column:1;grid-row:1;justify-self:start}.site-header>#back{grid-column:2;grid-row:1;justify-self:center}.site-header>.site-header-actions{grid-column:3;grid-row:1;justify-self:end;margin-left:0}@media(max-width:600px){.site-header{column-gap:8px}.site-header>.brand{gap:6px;font-size:11px}.site-header>#back{font-size:12px;padding:6px 8px}.site-header-actions{gap:5px}.site-header .site-header-actions button{font-size:12px;padding:5px 7px}}@media(max-width:420px){.site-header{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.site-header>.site-header-actions{grid-column:2}.site-header>#back{grid-column:1 / -1;grid-row:2}}
+
+/* Start the event track directly beneath its header controls. */
+body.has-event #viewer{margin-top:0}body.has-event #message:empty{display:none}body.has-event .viewer-heading[hidden]{margin:0;padding:0}
