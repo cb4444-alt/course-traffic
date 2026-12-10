@@ -20,3 +20,6 @@ body.has-event #viewer{margin-top:0}body.has-event #message:empty{display:none}b
 
 /* Align branding and actions with the full-width event viewer. */
 body.has-event .site-header{max-width:none;width:100%;margin:0;padding-left:10px;padding-right:10px}body.has-event .site-header>.brand{margin-right:0}
+
+/* Match the event header to the track container within the viewer shell. */
+body.has-event .site-header{max-width:1400px;width:100%;margin:0 auto;padding-left:20px;padding-right:20px}@media(max-width:650px){body.has-event .site-header{padding-left:16px;padding-right:16px}}
