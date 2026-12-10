@@ -17,3 +17,6 @@
 
 /* Start the event track directly beneath its header controls. */
 body.has-event #viewer{margin-top:0}body.has-event #message:empty{display:none}body.has-event .viewer-heading[hidden]{margin:0;padding:0}
+
+/* Align branding and actions with the full-width event viewer. */
+body.has-event .site-header{max-width:none;width:100%;margin:0;padding-left:10px;padding-right:10px}body.has-event .site-header>.brand{margin-right:0}
