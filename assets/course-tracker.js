@@ -1372,6 +1372,7 @@
         // save provisional groupings into history; the verified pass does that.
         const publishTrack=parsed=>{
           if(stopped||abort.signal.aborted||event!==requestedEvent||(requestedRound&&round!==requestedRound))return false;
+          if(options.publicOnly)applyPublicPlayTimes(parsed,publicTimingCache,requestedEvent,round);
           data=observeThrowPlay({...parsed,event:{...parsed.event,...eventInfo,TimeZone:parsed.event.TimeZone},error:'',updated:new Date().toLocaleTimeString()},data);draw();return true;
         };
         readFraction=1;
