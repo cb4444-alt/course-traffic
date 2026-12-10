@@ -1170,7 +1170,7 @@
             if(old&&fill&&fill!==attrs.fill){from.fill=fill;to.fill=attrs.fill;}
             if(old&&stroke&&stroke!==attrs.stroke){from.stroke=stroke;to.stroke=attrs.stroke;}
             if(!old){from.opacity=0;to.opacity=1;}
-            if(Object.keys(from).length){const followsTrack=from.transform&&oldT!==null&&motionPosition&&previous.dataset.courseShape===svg.dataset.courseShape;const frames=followsTrack?trackMotion({t:oldT,x,y,progress:oldProgress},{...motionPosition,x:newX,y:newY},course.shotgun,wrapLinear):[from,to];if(followsTrack){Object.assign(frames[0],from,{transform:frames[0].transform});Object.assign(frames[frames.length-1],to,{transform:frames[frames.length-1].transform});}n.animate(frames,{duration:900,easing:'ease-out'});}
+            if(Object.keys(from).length){const followsTrack=from.transform&&oldT!==null&&motionPosition&&previous.dataset.courseShape===svg.dataset.courseShape;const frames=followsTrack?trackMotion({t:oldT,x,y,progress:oldProgress},{...motionPosition,x:newX,y:newY},course.shotgun,wrapLinear):[from,to];if(followsTrack){Object.assign(frames[0],from,{transform:frames[0].transform});Object.assign(frames[frames.length-1],to,{transform:frames[frames.length-1].transform});}motionFrames.push({node:n,frames});}
           }return n;
         };
         const showFinishLine=group=>{
