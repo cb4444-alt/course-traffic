@@ -1063,7 +1063,7 @@
         }
         heading.firstElementChild.style.flex='0 1 auto';
         const unwrapped=!course.shotgun&&!wrapLinear,onCourseBadge=headingCount('on-course',active.length===1?'Group on course':'Groups on course',active.length);onCourseBadge.style.marginRight=unwrapped?'0':'auto';
-        for(const [kind,label]of (showRemainingSummary?[['most-remaining','Most remaining'],['fewest-remaining','Fewest remaining']]:[])){const groups=remainingGroups(course.groups,kind);if(!groups.length)continue;const value=Number(dotInterior(groups[0],'remaining')),badge=headingCount(kind,label,value);badge.dataset.remainingSummary=kind;badge.setAttribute('aria-label',label+': '+value+' holes');badge.title=value+' holes remaining · '+groups.length+(groups.length===1?' group':' groups');const dot=badge.querySelector('[data-status-number]');dot.style.backgroundColor=kind==='most-remaining'?'#4e7d9c':'#467d60';dot.style.color='white';} 
+        for(const [kind,label]of (showRemainingSummary?[['most-remaining','Most holes remaining'],['fewest-remaining','Fewest holes remaining']]:[])){const groups=remainingGroups(course.groups,kind);if(!groups.length)continue;const value=Number(dotInterior(groups[0],'remaining')),badge=headingCount(kind,label,value);badge.dataset.remainingSummary=kind;badge.setAttribute('aria-label',label+': '+value+' holes');badge.title=value+' holes remaining · '+groups.length+(groups.length===1?' group':' groups');const dot=badge.querySelector('[data-status-number]');dot.style.backgroundColor=kind==='most-remaining'?'#4e7d9c':'#467d60';dot.style.color='white';} 
         if(historyAt===null&&!eventComplete(view.event)&&globalThis.PDGADnfReview){
           const warnings=PDGADnfReview.detectCourse(course,round);
           if(warnings.length){
