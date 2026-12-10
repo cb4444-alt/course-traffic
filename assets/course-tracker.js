@@ -1269,8 +1269,10 @@
           for(const attr of [...svg.attributes])previous.setAttribute(attr.name,attr.value);
           previous.replaceChildren(...svg.childNodes);svg.replaceWith(previous);
         }
-        // Start motion only after all nodes are in their final layer order.
-        for(const motion of motionFrames)motion.node.animate(motion.frames,{duration:2500,easing:'ease-in-out'});
+        // Hole congestion colors and group positions share one clock and easing.
+        // Start only after final layout so changing colors never affect sizing.
+        const movementStart=document.timeline.currentTime;
+        for(const motion of motionFrames){const animation=motion.node.animate(motion.frames,{duration:2500,easing:'ease-in-out'});if(movementStart!==null)animation.startTime=movementStart;}
         if(embedded||visibleCourses().length>1)drawCourseHistory(section,data.model.courses.find(c=>c.key===course.key)||sourceCourse);
         if(pinned.has(course.key)&&!tip.textContent)displayTip(pinned.get(course.key).text,true);
         for(const kind of ['not-started','finished','on-course'])showStatus(kind);
