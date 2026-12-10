@@ -680,7 +680,7 @@
   }
   function finishProjectionText(course,group,event,now=Date.now()){
     const value=projectedFinish(course,group,event,now);if(!value)return '';let clock;try{clock=new Intl.DateTimeFormat('en-US',{timeZone:event.TimeZone||'UTC',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(value.finishAt);}catch{return '';}
-    return clock+' (~'+value.remainingMinutes+' min remaining; '+value.samples+' finished '+(value.samples===1?'group':'groups')+')';
+    return clock+' (~'+value.remainingMinutes+' min; '+value.remaining+' '+(value.remaining===1?'hole':'holes')+' remaining)';
   }
   function averagePlayTime(groups){const times=groups.filter(g=>g.finished).map(g=>Number.isFinite(g.calculationEnd)&&Number.isFinite(g.calculationStart)&&g.calculationEnd>=g.calculationStart?(g.calculationEnd-g.calculationStart)/60000:g.publicPlayTime?.minutes).filter(Number.isFinite);if(!times.length)return '—';const minutes=Math.round(times.reduce((a,b)=>a+b,0)/times.length);return `${Math.floor(minutes/60)}:${String(minutes%60).padStart(2,'0')}`;}
   function playTimeMetrics(data,now=Date.now()){
