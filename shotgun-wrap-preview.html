@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shotgun extra-wrap previews</title><style>body{margin:16px auto;max-width:1000px;background:#141c29;color:#e5edf7;font:16px system-ui}section{margin-bottom:24px}section:before{content:attr(data-variant);display:block;margin:12px 0}.viz-carousel{width:100%}</style><div id="folded-loop-options" class="viz-carousel viz-dotted-background" aria-label="Folded shotgun loop designs">
+  <section data-variant="Outer return" aria-label="Outer return folded loop">
+    <div class="ct-fold-preview" data-design="outer">
+      <div class="ct-fold-heading"><strong>27-hole shotgun preview</strong><span class="ct-fold-meta">27 holes · 8 groups</span></div>
+      <svg class="ct-fold-map" role="img" aria-label="Closed four-row folded course with an outside return lane and independently starting groups"></svg>
+    </div>
+  </section>
+  <section data-variant="Balanced folds" aria-label="Balanced folded loop">
+    <div class="ct-fold-preview" data-design="balanced">
+      <div class="ct-fold-heading"><strong>27-hole shotgun preview</strong><span class="ct-fold-meta">27 holes · 8 groups</span></div>
+      <svg class="ct-fold-map" role="img" aria-label="Closed folded course with opposing inner bends and independently starting groups"></svg>
+    </div>
+  </section>
+</div>
+<style>
+#folded-loop-options .ct-fold-preview{color-scheme:light dark;--ct-bg:light-dark(#fff,#1c2839);--ct-ink:light-dark(#17314f,#e5edf7);--ct-muted:light-dark(#52667d,#acbdd2);--ct-track:light-dark(#dce3ec,#dce3ec);--ct-green:#4f855e;--ct-yellow:#dfb635;--ct-pill-ink:#fff;--ct-divider:#fff;background:var(--ct-bg);color:var(--ct-ink);border-radius:9px;padding:16px;min-height:405px;box-sizing:border-box;font:14px/1.45 "Segoe UI",Arial,sans-serif}
+#folded-loop-options .ct-fold-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#folded-loop-options .ct-fold-heading strong{font-weight:600}
+#folded-loop-options .ct-fold-meta{color:var(--ct-muted);font-size:12px}
+#folded-loop-options .ct-fold-map{display:block;width:100%;overflow:visible}
+#folded-loop-options .ct-fold-map text{font-family:"Segoe UI",Arial,sans-serif;font-size:12px;fill:var(--ct-ink)}
+#folded-loop-options .ct-fold-map .ct-group-label{fill:var(--ct-pill-ink);font-weight:600}
+#folded-loop-options section[hidden]{display:none}
+@media(max-width:440px){#folded-loop-options .ct-fold-preview{padding:12px;min-height:405px}#folded-loop-options .ct-fold-heading{align-items:flex-start;flex-direction:column;gap:2px}}
+</style>
+<script>
+(()=>{
+  const root=document.getElementById('folded-loop-options'),ns='http://www.w3.org/2000/svg',validHoles=[18,24,27],initial=window.openai?.widgetState?.privateContent||window.openai?.widgetState||{},state={holes:validHoles.includes(Number(initial.holes))?Number(initial.holes):27,thickness:Number(initial.thickness)>=20&&Number(initial.thickness)<=36?Number(initial.thickness):28};
+  const groups=[{division:'MPO',start:1,played:8},{division:'MP40',start:5,played:14},{division:'MA1',start:10,played:7},{division:'FPO',start:14,played:10},{division:'MA50',start:18,played:5},{division:'FA1',start:22,played:15},{division:'MA3',start:7,played:3},{division:'MA60',start:25,played:11}];
+  const make=(tag,attrs,parent,text)=>{const node=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!==undefined)node.textContent=text;parent.append(node);return node;};
+  function renderPanel(panel){
+    const svg=panel.querySelector('svg'),w=Math.max(280,Math.round(panel.clientWidth-parseFloat(getComputedStyle(panel).paddingLeft)*2));if(!w)return;svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' 350');svg.style.height='350px';panel.querySelector('.ct-fold-meta').textContent=state.holes+' holes · '+groups.length+' groups';
+    const r=w<460?20:38,right=w-82,left=84,fold=Math.max(130,w*.23);let d;
+    if(panel.dataset.design==='outer')d=`M ${left} 45 H ${right} A ${r} 40 0 0 1 ${right} 125 H ${fold} A ${r} 40 0 0 0 ${fold} 205 H ${right} A ${r} 40 0 0 1 ${right} 285 H ${left} A 40 40 0 0 1 ${left-40} 245 V 85 A 40 40 0 0 1 ${left} 45 Z`;
+    else{const innerLeft=w*.41,innerRight=w*.69;d=`M ${left} 45 H ${right} A ${r} 40 0 0 1 ${right} 125 H ${innerRight} A ${r} 40 0 0 0 ${innerRight} 205 H ${right} A ${r} 40 0 0 1 ${right} 285 H ${left} A ${r} 40 0 0 1 ${left} 205 H ${innerLeft} A ${r} 40 0 0 0 ${innerLeft} 125 H ${left} A ${r} 40 0 0 1 ${left} 45 Z`;}
+    const path=make('path',{d,fill:'none',stroke:'var(--ct-track)','stroke-width':state.thickness,'stroke-linecap':'butt','pointer-events':'none'},svg),length=path.getTotalLength(),at=t=>path.getPointAtLength(((t%1+1)%1)*length),normal=t=>{const a=at(t-.0001),b=at(t+.0001),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:-dy/n,y:dx/n};};
+    const plotted=groups.map((g,i)=>({...g,start:(g.start-1)%state.holes+1,hole:Math.floor((i+.5)*state.holes/groups.length)+1})),occupancy=new Map(),labelPositions=[];for(const group of plotted)occupancy.set(group.hole,(occupancy.get(group.hole)||0)+1);
+    for(let hole=1;hole<=state.holes;hole++){
+      const start=(hole-1)/state.holes,end=hole/state.holes,points=Array.from({length:30},(_,i)=>{const p=at(start+(end-start)*i/29);return p.x+','+p.y;}).join(' '),count=occupancy.get(hole)||0;if(count)make('polyline',{points,fill:'none',stroke:count>=3?'var(--ct-yellow)':'var(--ct-green)','stroke-width':state.thickness,'pointer-events':'none'},svg);
+      const p=at(start),n=normal(start),half=state.thickness/2;make('line',{x1:p.x-n.x*half,y1:p.y-n.y*half,x2:p.x+n.x*half,y2:p.y+n.y*half,stroke:'var(--ct-divider)','stroke-width':2,'pointer-events':'none'},svg);
+      const middle=(start+end)/2,m=at(middle),v=normal(middle);if(v.x*(m.x-w/2)+v.y*(m.y-165)<0){v.x=-v.x;v.y=-v.y;}const labelX=Math.max(12,Math.min(w-12,m.x+v.x*(half+17))),labelY=Math.max(14,Math.min(335,m.y+v.y*(half+17)+4)),node=make('text',{x:labelX,y:labelY,'text-anchor':'middle','data-hole-label':''},svg,String(hole));labelPositions.push({node,x:labelX,y:labelY,normal:v});
+    }
+    const buckets=new Map();for(const group of plotted){if(!buckets.has(group.hole))buckets.set(group.hole,[]);buckets.get(group.hole).push(group);}
+    for(const [hole,list]of buckets)for(const [index,group]of list.entries()){
+      const t=(hole-.5)/state.holes,p=at(t),dy=(index-(list.length-1)/2)*25,x=p.x,y=p.y+dy,width=group.division.length*7+12,g=make('g',{'data-tooltip':group.division+' · Started hole '+group.start+' · Finishes hole '+(group.start===1?state.holes:group.start-1),'aria-label':group.division+', starting hole '+group.start+', currently hole '+hole},svg);
+      make('rect',{x:x-width/2,y:y-11,width,height:22,rx:11,fill:'var(--ct-green)',stroke:'var(--ct-divider)','stroke-width':2.5},g);make('text',{x,y:y+4,'text-anchor':'middle',class:'ct-group-label'},g,group.division);
+    }
+    const overlaps=(a,b)=>a.x<b.x+b.width+2&&a.x+a.width>b.x-2&&a.y<b.y+b.height+2&&a.y+a.height>b.y-2,obstacles=[...svg.querySelectorAll('g rect')].map(n=>n.getBBox()),labelBoxes=new Map(labelPositions.map(p=>[p.node,p.node.getBBox()]));
+    for(const label of labelPositions){const others=[...labelBoxes].filter(([node])=>node!==label.node).map(([,box])=>box),trials=[[0,0],...[10,20,30].map(d=>[label.normal.x*d,label.normal.y*d]),[0,-14],[0,14],[-14,0],[14,0],[0,-28],[0,28]];let chosen=null;for(const [dx,dy]of trials){const x=Math.max(12,Math.min(w-12,label.x+dx)),y=Math.max(14,Math.min(335,label.y+dy));label.node.setAttribute('x',x);label.node.setAttribute('y',y);const box=label.node.getBBox(),score=[...obstacles,...others].filter(other=>overlaps(box,other)).length;if(!chosen||score<chosen.score)chosen={x,y,score};if(!score)break;}label.node.setAttribute('x',chosen.x);label.node.setAttribute('y',chosen.y);labelBoxes.set(label.node,label.node.getBBox());}
+    make('title',{},svg,(panel.dataset.design==='outer'?'Outside return lane':'Opposing inner folds')+'; '+state.holes+' holes in a continuous closed loop. Groups begin at different holes and finish before returning to their starting hole.');
+  }
+  const panels=[...root.querySelectorAll('.ct-fold-preview')],render=()=>panels.forEach(panel=>{if(panel.clientWidth)renderPanel(panel);});render();const observer=new ResizeObserver(render);panels.forEach(panel=>observer.observe(panel));
+  if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:()=>{render();window.openai?.setWidgetState?.({privateContent:{holes:state.holes,thickness:state.thickness}})?.catch(()=>{});}});tweak.addSelect(state,'holes',{label:'Course holes',options:[{label:'18 holes',value:18},{label:'24 holes',value:24},{label:'27 holes',value:27}]});tweak.addSlider(state,'thickness',{label:'Track thickness',min:20,max:36,step:2,unit:'px'});}
+  window.addEventListener('openai:set_globals',event=>{const saved=event.detail?.globals?.widgetState?.privateContent;if(saved&&validHoles.includes(Number(saved.holes))){state.holes=Number(saved.holes);if(Number(saved.thickness)>=20&&Number(saved.thickness)<=36)state.thickness=Number(saved.thickness);render();}});
+})();
+</script>
