@@ -649,8 +649,8 @@
   // Stadium oval with straightaways and semicircular ends, parameterized by length.
   function point(t,oval,wrap=false){
     if(!oval&&wrap==='snake'){
-      const straight=440,r=40,turn=Math.PI*r;let s=Math.max(0,Math.min(1,t))*(3*straight+2*turn);
-      if(s<straight)return {x:35+s,y:40,nx:0,ny:-1};s-=straight;
+      const straight=440,extension=27,r=40,turn=Math.PI*r;let s=Math.max(0,Math.min(1,t))*(3*straight+2*extension+2*turn);
+      if(s<straight+extension)return {x:35-extension+s,y:40,nx:0,ny:-1};s-=straight+extension;
       if(s<turn){const a=-Math.PI/2+s/r;return {x:475+r*Math.cos(a),y:80+r*Math.sin(a),nx:Math.cos(a),ny:Math.sin(a)};}s-=turn;
       if(s<straight)return {x:475-s,y:120,nx:0,ny:-1};s-=straight;
       if(s<turn){const a=-Math.PI/2-s/r;return {x:35+r*Math.cos(a),y:160+r*Math.sin(a),nx:Math.cos(a),ny:Math.sin(a)};}s-=turn;
@@ -1399,7 +1399,7 @@
           glowCount(badge);
           bindStatus(badge,kind);
         }
-        if(!course.shotgun&&!course.loadingScores)statusCount('not-started','Not started',waiting,courseWrap?0:12,courseWrap?40:45);
+        if(!course.shotgun&&!course.loadingScores)statusCount('not-started','Not started',waiting,courseWrap==='snake'?-20:courseWrap?0:12,courseWrap?40:45);
         if(!course.shotgun){
           if(!course.loadingScores)statusCount('finished','Finished',finished,courseWrap==='snake'?530:courseWrap?0:588,courseWrap==='snake'?200:courseWrap?120:45);
           if(courseWrap){
