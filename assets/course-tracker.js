@@ -351,7 +351,7 @@
     const ends=groups.map(g=>wallClockEpoch(g.calculationEnd,data.event.TimeZone)??Math.max(0,...g.players.flatMap(p=>Object.values(p.holeFinishes||{})))),complete=pendingEnd!==null?now>=pendingEnd:groups.length>0&&groups.every(g=>g.finished)&&ends.every(t=>Number.isFinite(t)&&t>0&&t<=now),end=pendingEnd!==null?Math.min(now,pendingEnd):complete?Math.max(...ends):now;
     const times=groups.flatMap(g=>[wallClockEpoch(g.calculationStart??g.actualStart,data.event.TimeZone),...g.players.flatMap(p=>Object.values(p.holeFinishes||{}))]);times.push(...observations);const valid=times.filter(t=>Number.isFinite(t)&&t<=end);return {start:valid.length?Math.min(...valid):end,end,complete};
   }
-  function hasRoundHistory(data,record){return (record?.snapshots?.length||0)>1||!!data?.model?.courses.some(c=>c.groups.some(g=>g.players.some(p=>Object.values(p.holeFinishes||{}).some(Number.isFinite))));}
+  function hasRoundHistory(data,record){return new Set((record?.snapshots||[]).filter(s=>s.groups?.length).map(s=>s.at)).size>1||!!data?.model?.courses.some(c=>c.groups.some(g=>g.players.some(p=>Object.values(p.holeFinishes||{}).some(Number.isFinite))));}
   function scaledHoles(course){
     const active=course.groups.filter(g=>!g.finished&&!g.waiting&&!g.pendingSubmission&&!g.historyPositionUnknown),indexOf=label=>course.holes.findIndex(h=>h.label===label),count=course.holes.length;
     return course.holes.map((hole,index)=>{
@@ -916,7 +916,7 @@
     function detachMaster(){historyAt=null;historyPlaying=false;}
     function selectSingleCourse(replay){historyAt=replay.state.at;historyExpanded=replay.state.expanded;historyPlaying=replay.state.playing;replay.state.playing=false;}
     function drawHistory(){
-      let box=root.querySelector('[data-history-controls]');if(!opened||!data?.model?.courses.length||!visibleCourses().length||embedded&&visibleCourses().length===1){if(box)box.hidden=true;return;}
+      let box=root.querySelector('[data-history-controls]');if(!opened||!data?.model?.courses.length||!visibleCourses().length||embedded&&visibleCourses().length===1||!hasRoundHistory(masterContext().current,masterContext().scoped)){if(box)box.hidden=true;return;}
       if(!box){box=make('div','',root);box.dataset.historyControls='';box.style.cssText='position:absolute;bottom:24px;left:6px;right:6px;z-index:3;background:#f5f7fa;border:1px solid #c6d2df;border-radius:5px;padding:4px 7px;font:11px "Source Sans 3",sans-serif;color:#17314f';
         const summary=button('History',box,()=>{box.open=!historyExpanded;box.ontoggle();});summary.dataset.masterHistoryToggle='';summary.style.cssText='cursor:pointer;border:0;background:transparent;padding:0;font:inherit;color:inherit';const body=make('div','',box);body.dataset.masterHistoryBody='';const warning=make('div','',body);warning.dataset.historyWarning='';warning.style.cssText='margin-top:4px;padding:4px 6px;background:#fff6d8;color:#725000;border-radius:3px;font:11px "Source Sans 3",sans-serif';const row=make('div','',body);row.style.cssText='display:flex;align-items:center;gap:6px;margin-top:5px';
         const play=button('Play',row,()=>{historyPlaying=!historyPlaying;if(historyPlaying&&historyAt===null)historyAt=masterBounds().start;applyMasterTime();draw();});play.dataset.historyPlay='';
@@ -985,7 +985,7 @@
       playbackDrawTimer=setTimeout(()=>{playbackDrawTimer=null;if(stopped)return;try{draw();}catch(error){playbackFailure(error);}},0);
     }
     function drawCourseHistory(section,source){
-      const replay=courseReplay(source),{state,bounds,axis}=replay;let box=courseHistoryNodes.get(source.key);
+      const replay=courseReplay(source),{state,bounds,axis}=replay;let box=courseHistoryNodes.get(source.key);if(source.loadingScores||!hasRoundHistory(replay.current,replay.record)){box?.remove();state.playing=false;return;}
       if(!box){
         box=make('div');box.dataset.courseHistory=source.key;box.style.cssText='position:relative;margin:8px 4px 4px;padding:7px 9px;background:var(--as);color:var(--ai);border:1px solid var(--al);border-radius:5px;font:12px "Source Sans 3",sans-serif';
         const toggle=make('button','History',box);toggle.type='button';toggle.dataset.courseHistoryToggle='';toggle.style.cssText='border:0;background:transparent;padding:0;cursor:pointer;font:inherit;text-align:left;color:inherit';const body=make('div','',box);body.dataset.courseHistoryBody='';const row=make('div','',body);row.style.cssText='display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px';
