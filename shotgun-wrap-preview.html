@@ -30,7 +30,7 @@
   const make=(tag,attrs,parent,text)=>{const node=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!==undefined)node.textContent=text;parent.append(node);return node;};
   function renderPanel(panel){
     const svg=panel.querySelector('svg'),w=Math.max(280,Math.round(panel.clientWidth-parseFloat(getComputedStyle(panel).paddingLeft)*2));if(!w)return;svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' 350');svg.style.height='350px';panel.querySelector('.ct-fold-meta').textContent=state.holes+' holes · '+groups.length+' groups';
-    const r=w<460?20:38,right=w-82,left=84,fold=Math.max(130,w*.23);let d;
+    const r=w<460?20:38,right=w-82,left=84,fold=left-40+r+state.thickness+28;let d;
     if(panel.dataset.design==='outer')d=`M ${left} 45 H ${right} A ${r} 40 0 0 1 ${right} 125 H ${fold} A ${r} 40 0 0 0 ${fold} 205 H ${right} A ${r} 40 0 0 1 ${right} 285 H ${left} A 40 40 0 0 1 ${left-40} 245 V 85 A 40 40 0 0 1 ${left} 45 Z`;
     else{const innerLeft=w*.41,innerRight=w*.69;d=`M ${left} 45 H ${right} A ${r} 40 0 0 1 ${right} 125 H ${innerRight} A ${r} 40 0 0 0 ${innerRight} 205 H ${right} A ${r} 40 0 0 1 ${right} 285 H ${left} A ${r} 40 0 0 1 ${left} 205 H ${innerLeft} A ${r} 40 0 0 0 ${innerLeft} 125 H ${left} A ${r} 40 0 0 1 ${left} 45 Z`;}
     const path=make('path',{d,fill:'none',stroke:'var(--ct-track)','stroke-width':state.thickness,'stroke-linecap':'butt','pointer-events':'none'},svg),length=path.getTotalLength(),at=t=>path.getPointAtLength(((t%1+1)%1)*length),normal=t=>{const a=at(t-.0001),b=at(t+.0001),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:-dy/n,y:dx/n};};
