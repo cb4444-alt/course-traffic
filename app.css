@@ -32,3 +32,6 @@ body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(saf
 /* Reserve the scrollbar lane so track fitting cannot toggle page width in a loop. */
 html{scrollbar-gutter:stable}
 @supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
+
+/* Keep the scrollbar track present while refreshed content settles. */
+html{overflow-y:scroll}
