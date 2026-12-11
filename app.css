@@ -23,3 +23,6 @@ body.has-event .site-header{max-width:none;width:100%;margin:0;padding-left:10px
 
 /* Match the event header to the track container within the viewer shell. */
 body.has-event .site-header{max-width:1400px;width:100%;margin:0 auto;padding-left:20px;padding-right:20px}@media(max-width:650px){body.has-event .site-header{padding-left:16px;padding-right:16px}}
+
+/* Keep content clear of display cutouts and the home indicator in either orientation. */
+body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
