@@ -4,11 +4,11 @@
   const base='https://www.pdga.com',prefix='course-traffic-web:',listeners=new Set(),memory=new Map(),cache=new Map();
   const $=id=>document.getElementById(id),message=(text='',error=false)=>{$('message').textContent=text;$('message').classList.toggle('error',error);};
   let events=[],filter='all',controller=null,lookup=null,listVersion=0,activeEvent='',dark=true;
-  function read(key){try{const value=localStorage.getItem(prefix+key);return value===null?memory.get(key):JSON.parse(value);}catch{return memory.get(key);}}
-  async function write(values){const changes={};for(const [key,value]of Object.entries(values)){const oldValue=read(key);memory.set(key,value);try{localStorage.setItem(prefix+key,JSON.stringify(value));}catch{/* Keep the current session usable when storage is full or disabled. */}changes[key]={oldValue,newValue:value};}for(const fn of listeners)fn(changes,'local');}
+  function read(key){if(key==='courseTrackerMapWidth')return memory.get(key);try{const value=localStorage.getItem(prefix+key);return value===null?memory.get(key):JSON.parse(value);}catch{return memory.get(key);}}
+  async function write(values){const changes={};for(const [key,value]of Object.entries(values)){const oldValue=read(key);memory.set(key,value);try{if(key!=='courseTrackerMapWidth')localStorage.setItem(prefix+key,JSON.stringify(value));}catch{/* Keep the current session usable when storage is full or disabled. */}changes[key]={oldValue,newValue:value};}for(const fn of listeners)fn(changes,'local');}
   const storage={local:{async get(keys){const list=typeof keys==='string'?[keys]:Array.isArray(keys)?keys:[];return Object.fromEntries(list.map(key=>[key,read(key)]));},set:write},onChanged:{addListener(fn){listeners.add(fn);},removeListener(fn){listeners.delete(fn);}}};
   const deviceLargerDisplay=()=>matchMedia('(pointer: coarse) and (hover: none), (max-width: 600px)').matches;
-  window.addEventListener('storage',event=>{if(!event.key?.startsWith(prefix))return;try{const changes={[event.key.slice(prefix.length)]:{oldValue:JSON.parse(event.oldValue),newValue:JSON.parse(event.newValue)}};for(const fn of listeners)fn(changes,'local');}catch{}});
+  window.addEventListener('storage',event=>{if(!event.key?.startsWith(prefix)||event.key===prefix+'courseTrackerMapWidth')return;try{const changes={[event.key.slice(prefix.length)]:{oldValue:JSON.parse(event.oldValue),newValue:JSON.parse(event.newValue)}};for(const fn of listeners)fn(changes,'local');}catch{}});
   function applyTheme(){document.body.classList.toggle('light',!dark);$('theme').setAttribute('aria-pressed',String(dark));$('theme').textContent=dark?'Dark mode':'Light mode';}
   dark=read('courseTrackerDarkMode')===true;applyTheme();$('theme').onclick=()=>{dark=!dark;applyTheme();write({courseTrackerDarkMode:dark});};
   listeners.add(changes=>{if(changes.courseTrackerDarkMode){dark=changes.courseTrackerDarkMode.newValue===true;applyTheme();}});
