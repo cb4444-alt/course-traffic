@@ -1191,7 +1191,7 @@
       addPlayerSearch(panel);if(options.publicOnly)header.before(playerSearchBox);const main=make('main','',panel);
       if(view?.error){const error=make('p',view.error,main);error.className='error';error.setAttribute('role','alert');}
       if(!options.publicOnly&&historyAt===null&&(!embedded&&visibleCourses().length===1||!data?.model?.courses.length)&&!visibleCourses().some(course=>coursePlayback.get(course.key)?.at!=null)&&!data?.historyUnavailable&&eventComplete(view?.event)){root.querySelectorAll('.tip').forEach(n=>n.remove());const complete=make('p','Event Complete',main);complete.dataset.eventComplete='';complete.style.cssText='font:600 16px "Source Sans 3",sans-serif;text-align:center;margin:18px 0';if(data?.model?.courses.length){const only=visibleCourses()[0];if(only){const heading=make('h3','',main);make('span',only.name,heading);button('×',heading,()=>{hidden.add(only.key);persist();draw();}).setAttribute('aria-label','Hide '+only.name);main.insertBefore(heading,complete);}drawHistory();button('View Round '+round+' history',main,()=>{historyExpanded=true;historyPlaying=false;historyAt=masterBounds().start;applyMasterTime();persist();draw();});}else button(busy?'Reading history…':'Read round history',main,()=>{historyExpanded=true;read(true,true);}).disabled=busy;updatePlayerSearch();return;}
-      if(data?.historyUnavailable)make('p','Historical playback is unavailable for this round: no usable hole-score timestamps or recorded history are available.',main);
+
       if(!view?.model){make('p',busy?'Reading event and round scores…':'Choose Refresh to read scores.',main);return;}
       const outerView=view,roundAt=historyAt;
       for(const sourceCourse of outerView.model.courses.filter(c=>!hidden.has(c.key))){
