@@ -1064,7 +1064,10 @@
       const previousCounts=new Map([...root.querySelectorAll('section[data-course-key]')].flatMap(section=>[...section.querySelectorAll('[data-status-count]')].map(n=>[section.dataset.courseKey+':'+n.dataset.statusCount,n.getAttribute('aria-label')])));
       const scrollTop=root.querySelector('main')?.scrollTop||0,scrollLeft=root.querySelector('main')?.scrollLeft||0,courseScroll=new Map([...root.querySelectorAll('section[data-course-key]')].map(section=>[section.dataset.courseKey,[section.scrollLeft,section.scrollTop]]));
       const animateUpdates=!freshMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(embedded?[...coursePlayback.values()].some(state=>state.playing):historyPlaying);
-      for(const track of previousTracks.values())track.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
+      // Capture the painted state before detaching DOM. A second feed pass may
+      // arrive while the first pass is still moving groups and fading colors.
+      if(!animateUpdates)for(const track of previousTracks.values())track.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
+      const paintedMotion=new Map();for(const track of previousTracks.values())for(const node of track.querySelectorAll('[data-motion-key]')){if(!node.getAnimations().length)continue;const style=getComputedStyle(node),matrix=style.transform==='none'?null:new DOMMatrixReadOnly(style.transform);paintedMotion.set(node,{dx:matrix?.e||0,dy:matrix?.f||0,fill:style.fill,stroke:style.stroke,opacity:style.opacity});}
       for(const box of courseHistoryNodes.values())if(box.isConnected){box.hidden=true;root.append(box);}
       sizeObserver?.disconnect();root.querySelectorAll('article,button.launch').forEach(n=>n.remove());
       for(const tip of root.querySelectorAll('.tip'))if(!pinned.has(tip.dataset.course))tip.remove();
@@ -1267,19 +1270,20 @@
         let motionPosition=null;const divisionPillPositions=[];
         const shape=(tag,attrs,text)=>{
           const key=attrs['data-motion-key'],old=key&&oldNodes.get(key),n=old||document.createElementNS(svg.namespaceURI,tag);
-          const x=Number(n.getAttribute('cx')??n.getAttribute('x')),y=Number(n.getAttribute('cy')??n.getAttribute('y')),newX=Number(attrs.cx??attrs.x),newY=Number(attrs.cy??attrs.y),fill=n.getAttribute('fill'),stroke=n.getAttribute('stroke');
+          const painted=old&&paintedMotion.get(old),x=Number(n.getAttribute('cx')??n.getAttribute('x'))+(painted?.dx||0),y=Number(n.getAttribute('cy')??n.getAttribute('y'))+(painted?.dy||0),newX=Number(attrs.cx??attrs.x),newY=Number(attrs.cy??attrs.y),fill=painted?.fill||n.getAttribute('fill'),stroke=painted?.stroke||n.getAttribute('stroke');
+          const retarget=old&&['cx','cy','x','y','fill','stroke','d'].some(name=>attrs[name]!==undefined&&String(attrs[name])!==old.getAttribute(name));
           const oldT=n.hasAttribute('data-track-t')?Number(n.getAttribute('data-track-t')):null,oldProgress=Number(n.getAttribute('data-track-progress'));
           if((attrs.cx!==undefined||attrs.x!==undefined)&&motionPosition){attrs['data-track-t']=motionPosition.t;attrs['data-track-progress']=motionPosition.progress;}
-          if(old){oldNodes.delete(key);n.getAnimations().forEach(a=>a.cancel());n.replaceChildren();}
+          if(old){oldNodes.delete(key);if(retarget)n.getAnimations().forEach(a=>a.cancel());n.replaceChildren();}
           for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;svg.append(n);
           const snapshot=embeddedMotion.get(course.key),prior=key&&snapshot?.points.get(key);
           if(freshMotion&&prior&&motionPosition&&snapshot.shape===svg.dataset.courseShape&&Number.isFinite(newX)&&Number.isFinite(newY)&&(prior.x!==newX||prior.y!==newY))motionFrames.push({node:n,frames:trackMotion(prior,{...motionPosition,x:newX,y:newY},course.shotgun,wrapLinear)});
-          if(animateUpdates&&previous&&key){const from={},to={};
+          if(animateUpdates&&previous&&key&&(!old||retarget)){const from={},to={};
             if(old&&(attrs.cx!==undefined||attrs.x!==undefined)&&(x!==newX||y!==newY)){from.transform=`translate(${x-newX}px,${y-newY}px)`;to.transform='translate(0px,0px)';}
-            if(old&&fill&&fill!==attrs.fill){from.fill=fill;to.fill=attrs.fill;}
-            if(old&&stroke&&stroke!==attrs.stroke){from.stroke=stroke;to.stroke=attrs.stroke;}
-            if(!old){from.opacity=0;to.opacity=1;}
-            if(Object.keys(from).length){const followsTrack=from.transform&&oldT!==null&&motionPosition&&previous.dataset.courseShape===svg.dataset.courseShape;const frames=followsTrack?trackMotion({t:oldT,x,y,progress:oldProgress},{...motionPosition,x:newX,y:newY},course.shotgun,wrapLinear):[from,to];if(followsTrack){Object.assign(frames[0],from,{transform:frames[0].transform});Object.assign(frames[frames.length-1],to,{transform:frames[frames.length-1].transform});}motionFrames.push({node:n,frames});}
+            if(old&&attrs.fill!==undefined&&fill&&fill!==attrs.fill){from.fill=fill;to.fill=attrs.fill;}
+            if(old&&attrs.stroke!==undefined&&stroke&&stroke!==attrs.stroke){from.stroke=stroke;to.stroke=attrs.stroke;}
+            if(!old){from.opacity=0;to.opacity=1;}else if(painted&&Number(painted.opacity)<1){from.opacity=Number(painted.opacity);to.opacity=1;}
+            if(Object.keys(from).length){const followsTrack=from.transform&&!painted&&oldT!==null&&motionPosition&&previous.dataset.courseShape===svg.dataset.courseShape;const frames=followsTrack?trackMotion({t:oldT,x,y,progress:oldProgress},{...motionPosition,x:newX,y:newY},course.shotgun,wrapLinear):[from,to];if(followsTrack){Object.assign(frames[0],from,{transform:frames[0].transform});Object.assign(frames[frames.length-1],to,{transform:frames[frames.length-1].transform});}motionFrames.push({node:n,frames});}
           }return n;
         };
         const showFinishLine=group=>{
