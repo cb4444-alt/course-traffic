@@ -788,7 +788,7 @@
       for(const g of course.groups){const players=g.players.filter(p=>!p.inactive&&!p.historyTimingUnavailable),times=label=>players.map(p=>p.holeFinishes?.[label]).filter(t=>Number.isFinite(t)&&t>0&&t<=now);const finishes=times(hole.label);if(!finishes.length)continue;const end=Math.min(...finishes),arrivals=previous?times(previous):[],start=arrivals.length?Math.min(...arrivals):null;if(Number.isFinite(start)&&end<=start)continue;records.push({key:g.key,start,end});}
       records.sort((a,b)=>a.end-b.end);const recent=records.slice(-8),gaps=recent.slice(1).map((r,i)=>(r.end-recent[i].end)/60000),cadence=gaps.length>=3&&gaps.every(n=>n>=2&&n<=40)?median(gaps):null;return {hole,records:recent,cadence,gaps};});
     const found={};for(let i=0;i<rows.length;i++){const row=rows[i],manual=Number(course.playingGroups?.[row.hole.label]);if(Number.isInteger(manual)&&manual>=1&&manual<=4)continue;
-      const long=Number(row.hole.par)>=4;if(!long||row.records.length<5||!Number.isFinite(row.cadence))continue;
+      const long=capacityPar(course,row.hole.label)>=4;if(!long||row.records.length<5||!Number.isFinite(row.cadence))continue;
       const neighbors=[rows[i-1],rows[i+1]].filter(Boolean).filter(r=>Number.isFinite(r.cadence));if(!neighbors.length)continue;const baseline=median(neighbors.map(r=>r.cadence));if(row.cadence<baseline*.8||row.cadence>baseline*1.2||row.gaps.some(g=>g<baseline*.6||g>baseline*1.5))continue;
       const complete=row.records.filter(r=>Number.isFinite(r.start)),durations=complete.map(r=>activeDuration(r.start,r.end,course.delays)/60000);if(durations.length<5)continue;const duration=median(durations),capacity=Math.floor(duration/row.cadence+.15);if(capacity<2||capacity>4||median(durations.map(n=>Math.abs(n-duration)))>baseline*.35)continue;
       const arrivals=[...complete].sort((a,b)=>a.start-b.start),entryGaps=arrivals.slice(1).map((r,j)=>(r.start-arrivals[j].start)/60000);if(entryGaps.some(g=>g<baseline*.6||g>baseline*1.5)||Math.abs(median(entryGaps)-row.cadence)>baseline*.2)continue;
@@ -797,9 +797,11 @@
     }return found;
   }
   function capacityPar(course,label){
-    const displayed=Number(course.holes?.find(h=>String(h.label)===String(label))?.par);if(displayed>0&&displayed<=3)return displayed;
+    const displayed=Number(course.holes?.find(h=>String(h.label)===String(label))?.par);
     const peers=(course.groups||[]).filter(g=>!g.finished&&!g.pendingSubmission&&!g.waiting&&!g.historyPositionUnknown&&String(g.hole)===String(label)),front=queuePositions(peers,0,1,1,course.shotgun,1).find(slot=>slot.t>0&&!slot.onDeck)?.group;
     const pars=(front?.players||[]).filter(p=>!p.inactive&&!p.recordedDnf).flatMap(player=>{const hole=player.holes?.find(h=>String(h.label)===String(label)),layout=course.layouts?.get(String(player.layoutId)),detail=layout?.holes.find(h=>String(h.label)===String(label));const par=Number(hole?.parKnown!==false&&hole?.par||detail?.parKnown!==false&&detail?.par);return par>0?[par]:[];});
+    const feet=hole=>{const length=Number(hole?.length);return length>0?length*(/^(?:m|meters?|metres?)$/i.test(hole.units)?3.280839895013123:1):0;},distances=(front?.players||[]).filter(p=>!p.inactive&&!p.recordedDnf).map(player=>{const own=player.holes?.find(h=>String(h.label)===String(label)),layout=course.layouts?.get(String(player.layoutId))?.holes.find(h=>String(h.label)===String(label));return feet(own)||feet(layout);}).filter(n=>n>0),fallback=Math.max(Number(course.holes?.find(h=>String(h.label)===String(label))?.distance)||0,...[...(course.layouts?.values()||[])].map(layout=>feet(layout.holes.find(h=>String(h.label)===String(label)))));
+    if((distances.length?Math.max(...distances):fallback)>=600-1e-6)return Math.max(5,...pars);if(displayed>0&&displayed<=3)return displayed;
     if(pars.length)return Math.max(...pars);
     const assigned=[...(course.layouts?.values()||[])].flatMap(layout=>{const h=layout.holes.find(h=>String(h.label)===String(label));return h?.parKnown!==false&&Number(h?.par)>0?[Number(h.par)]:[];});return assigned.length?Math.max(...assigned):displayed;
   }
