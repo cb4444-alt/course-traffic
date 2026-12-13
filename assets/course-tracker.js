@@ -558,7 +558,7 @@
     const finishedGroups=new Map([...rosters].map(([root])=>[groupKeyFor(root),finishes.get(root)]));
     for(const course of rendered.courses)for(const group of course.groups){const finish=finishedGroups.get(group.key);group.calculationEnd=finish?.end??null;if(finish?.complete&&Number.isFinite(finish.end)){group.finished=true;group.waiting=false;group.hole=null;}}
     for(const course of rendered.courses)course.groups=course.groups.map(mostAdvancedGroup);
-    return {event:{TournamentId:event,Name:clean(overview.officialName||overview.liveTournament?.tournamentName),RoundsList:roundChoices,TimeZone:overview.timeZone||'UTC',TimingBasis:overview.timeZone?'event':'recorded',EndDate:overview.endDate,Status:overview.status||overview.liveTournament?.status},model:rendered};
+    return {event:{TournamentId:event,Name:clean(overview.officialName||overview.liveTournament?.tournamentName),RoundsList:roundChoices,SelectedRound:String(round),TimeZone:overview.timeZone||'UTC',TimingBasis:overview.timeZone?'event':'recorded',EndDate:overview.endDate,Status:overview.status||overview.liveTournament?.status},model:rendered};
   }
   const nameKey=value=>clean(value).normalize('NFKC').toLowerCase();
   function visibleDivisions(overview,round,hidden=new Set()){return [...new Set(overview.liveRounds.filter(r=>String(r.round)===String(round)).filter(r=>{const layout=overview.liveLayouts.find(l=>String(l.layoutId)===String(r.layoutId));if(!layout)return true;const name=clean(layout.courseName),key=Number(layout.courseId)>0?'id:'+layout.courseId:name?'name:'+name.toLowerCase():'layout:'+layout.layoutId;return !hidden.has(key)&&!hidden.has(key+'|layout:'+encodeURIComponent(r.layoutId));}).map(r=>r.division))];}
@@ -736,10 +736,21 @@
     const residual=(g,minutes)=>{let elapsed=null;const observed=g.observedPlayStarts?.[g.hole];if(Number.isFinite(observed)&&observed<=now)elapsed=activeDuration(observed,now,course.delays)/60000;else if(!event.CurrentProgressOnly&&course.holes?.length){const timing=timeOnHole(g,course,event,now,true);if(Number.isFinite(timing.minutes))elapsed=timing.minutes;}return Math.max(1,minutes-(elapsed??0));};
     return {plan,members,residual};
   }
+  function scheduledFinishStart(group,event,now){
+    const time=String(group.tee||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(!time||+time[1]>23||+time[2]>59||+(time[3]||0)>59)return null;
+    try{
+      const zone=event.TimeZone||'UTC',parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now)).map(p=>[p.type,p.value])),
+        date=event.RoundDate||event.RoundsList?.[event.SelectedRound||group.round]?.Date||parts.year+'-'+parts.month+'-'+parts.day,
+        match=String(date).match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);if(!match)return null;
+      const wall=Date.UTC(+match[1],+match[2]-1,+match[3],+time[1],+time[2],+(time[3]||0)),check=new Date(wall);
+      if(check.getUTCMonth()!==+match[2]-1||check.getUTCDate()!==+match[3])return null;
+      return wallClockEpoch(wall,zone);
+    }catch{return null;}
+  }
   function projectedFinish(course,group,event,now=Date.now(),context){
-    if(!Number.isFinite(now)||group.finished||group.waiting||group.pendingSubmission||group.historyPositionUnknown||pauseAt(course,now))return null;
-    const ctx=context||finishProjectionContext(course,event,now),plan=ctx.plan(group);if(!plan)return null;const remaining=Number(dotInterior(group,'remaining'));if(!Number.isFinite(remaining)||remaining<=0||remaining>plan.holes.length)return null;
-    const first=Math.max(0,plan.holes.findIndex(h=>String(h.label)===String(group.start))),ordered=plan.holes.map((hole,i)=>({hole,index:i})),route=[...ordered.slice(first),...ordered.slice(0,first)].slice(plan.holes.length-remaining);let minutes=0,queueMinutes=0,groupsAhead=0;
+    if(!Number.isFinite(now)||group.finished||group.pendingSubmission||group.historyPositionUnknown||pauseAt(course,now))return null;
+    const ctx=context||finishProjectionContext(course,event,now),plan=ctx.plan(group);if(!plan)return null;const scheduled=group.waiting&&!course.shotgun?scheduledFinishStart(group,event,now):null;if(group.waiting&&!Number.isFinite(scheduled))return null;const remaining=group.waiting?plan.holes.length:Number(dotInterior(group,'remaining'));if(!Number.isFinite(remaining)||remaining<=0||remaining>plan.holes.length)return null;
+    const first=Math.max(0,plan.holes.findIndex(h=>String(h.label)===String(group.start))),ordered=plan.holes.map((hole,i)=>({hole,index:i})),route=[...ordered.slice(first),...ordered.slice(0,first)].slice(plan.holes.length-remaining);let minutes=group.waiting?Math.max(0,(scheduled-now)/60000):0,queueMinutes=0,groupsAhead=0;
     for(const [step,{hole,index}]of route.entries()){
       const label=hole.label,ownMinutes=plan.minutes(label,index),peers=label===undefined?[]:course.groups.filter(g=>!g.finished&&!g.waiting&&!g.pendingSubmission&&!g.historyPositionUnknown&&String(g.hole)===String(label)),capacity=holeCapacity(course,label),positions=queuePositions(peers,0,1,1,course.shotgun,capacity,{course,label,event,now}),own=step===0?positions.findIndex(p=>p.group===group||group.key&&p.group.key===group.key):-1;
       if(own>=0&&positions[own].t>0){minutes+=ctx.residual(group,ownMinutes);continue;}
@@ -757,7 +768,7 @@
     const active=course.groups.filter(g=>!g.finished&&!g.pendingSubmission&&g.players.some(p=>!p.inactive&&!p.recordedDnf)),context=finishProjectionContext(course,event,now),estimates=active.map(g=>({group:g,value:projectedFinish(course,g,event,now,context)})),available=estimates.filter(p=>p.value),unavailable=reason=>({finishAt:null,estimated:available.length,total:active.length,complete:false,reason});
     if(!active.length){if(!course.rosterIncomplete&&course.groups.length&&course.groups.every(g=>g.finished))return {finishAt:null,finished:true,estimated:0,total:0,complete:true,reason:'All groups have finished.'};return unavailable('No active groups remain to estimate.');}if(pauseAt(course,now))return unavailable('Play is paused.');if(course.rosterIncomplete)return unavailable('The final group cannot be identified while course group assignments are missing.');
     let final=estimates;if(!course.shotgun&&active.length>1){const minute=g=>{const m=String(g.tee||'').match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);return m&&Number(m[1])<24&&Number(m[2])<60?Number(m[1])*60+Number(m[2]):null;};if(active.some(g=>minute(g)===null))return unavailable('The final scheduled group cannot be identified from the available tee times.');const last=Math.max(...active.map(minute));final=estimates.filter(p=>minute(p.group)===last);}
-    if(final.some(p=>p.group.waiting))return unavailable('The final group has no recorded start.');if(final.some(p=>!p.value))return unavailable('No usable completed-group timing or recorded progress is available for the final group.');
+    if(final.some(p=>!p.value))return unavailable('No usable completed-group timing or recorded progress is available for the final group.');
     return {finishAt:Math.max(...final.map(p=>p.value.finishAt)),estimated:available.length,total:active.length,complete:true,reason:course.shotgun?'Latest projected finish across all remaining shotgun groups.':'Projected finish of the final scheduled group, including hole play and queues ahead.'};
   }
   function allFinishProjectionLabel(forecast,event,zoneMode='device'){
